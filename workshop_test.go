@@ -115,7 +115,7 @@ func TestGetSFMFiles(t *testing.T) {
 	testGetAppFiles(t, 1840)
 }
 
-func TestGetCretorFiles(t *testing.T) {
+func TestGetCreatorFiles(t *testing.T) {
 	db := openPostgre(config.DataSource)
 	defer closePostgre()
 	files, err := steamworkshop.GetPublishedFiles(db, 440, steamworkshop.FileParams{Filter: steamworkshop.FileFilter{Creator: "76561198044943825", Types: []string{"Model", "Texture"}}})
@@ -125,6 +125,14 @@ func TestGetCretorFiles(t *testing.T) {
 	}
 
 	log.Println(files)
+
+	j, _ := json.MarshalIndent(&files, "", "\t")
+
+	err = os.WriteFile("./var/file_76561198044943825.json", j, 0666)
+	if err != nil {
+		t.Error(err)
+		return
+	}
 }
 
 func testGetAppFiles(t *testing.T, appId uint) {

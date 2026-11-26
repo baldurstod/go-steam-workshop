@@ -177,7 +177,7 @@ func GetPublishedFiles(db *sql.DB, appId uint, params FileParams) ([]WorkshopFil
 		typesPredicate = " AND ( TRUE " + strings.Join(types, "") + ") "
 	}
 
-	query := `SELECT publishedfileid, title, preview_url, time_created, time_updated, subscriptions, array_to_json(tags)
+	query := `SELECT publishedfileid, creator, title, preview_url, time_created, time_updated, subscriptions, array_to_json(tags)
 	FROM published_files
 	WHERE disabled = false AND consumer_appid = $1` + namePredicate + tagsPredicate + typesPredicate + ` ORDER BY ` + sortField + ` ` + sortDirection + ` LIMIT(50000);` // TODO: set limit as a param
 	log.Println(query)
@@ -190,7 +190,8 @@ func GetPublishedFiles(db *sql.DB, appId uint, params FileParams) ([]WorkshopFil
 	result := []WorkshopFileSummary{}
 
 	for res.Next() {
-		var publishedfileid uint64
+		var publishedfileid string
+		var creator string
 		var title string
 		var fileUrl string
 		var timeCreated uint64
@@ -198,7 +199,7 @@ func GetPublishedFiles(db *sql.DB, appId uint, params FileParams) ([]WorkshopFil
 		var subscriptions uint64
 		var tags string
 
-		err = res.Scan(&publishedfileid, &title, &fileUrl, &timeCreated, &timeUpdated, &subscriptions, &tags)
+		err = res.Scan(&publishedfileid, &creator, &title, &fileUrl, &timeCreated, &timeUpdated, &subscriptions, &tags)
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan row in getPublishedFiles: <%w>", err)
 		}
@@ -208,7 +209,7 @@ func GetPublishedFiles(db *sql.DB, appId uint, params FileParams) ([]WorkshopFil
 			return nil, fmt.Errorf("failed to unmarshal tags: <%w>", err)
 		}
 
-		result = append(result, WorkshopFileSummary{publishedfileid, title, fileUrl, timeCreated, timeUpdated, subscriptions, arr})
+		result = append(result, WorkshopFileSummary{publishedfileid, creator, title, fileUrl, timeCreated, timeUpdated, subscriptions, arr})
 	}
 
 	// Check if we have an error
