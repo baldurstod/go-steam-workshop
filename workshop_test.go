@@ -80,18 +80,24 @@ func testAppId(t *testing.T, appId uint) {
 	}
 }
 func TestRefreshTf2(t *testing.T) {
-	testRefreshApp(t, 440)
+	testRefreshApp(t, 440, false)
 }
 
 func TestRefreshSFM(t *testing.T) {
-	testRefreshApp(t, 1840)
+	testRefreshApp(t, 1840, false)
 }
 
-func testRefreshApp(t *testing.T, appId uint) {
+func testRefreshApp(t *testing.T, appId uint, withTimeout bool) {
 	db := openPostgre(config.DataSource)
 	defer closePostgre()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	var ctx context.Context
+	if withTimeout {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+	} else {
+		ctx = context.Background()
+	}
 	err := steamworkshop.RefreshPublishedFiles(ctx, db, config.ApiKey, appId, true,
 		steamworkshop.WithReturnPreviews(),
 		steamworkshop.WithReturnVoteData(),
@@ -107,6 +113,18 @@ func testRefreshApp(t *testing.T, appId uint) {
 
 func TestGetSFMFiles(t *testing.T) {
 	testGetAppFiles(t, 1840)
+}
+
+func TestGetCretorFiles(t *testing.T) {
+	db := openPostgre(config.DataSource)
+	defer closePostgre()
+	files, err := steamworkshop.GetPublishedFiles(db, 440, steamworkshop.FileParams{Filter: steamworkshop.FileFilter{Creator: "76561198044943825", Types: []string{"Model", "Texture"}}})
+	if err != nil {
+		t.Error(err)
+		return
+	}
+
+	log.Println(files)
 }
 
 func testGetAppFiles(t *testing.T, appId uint) {

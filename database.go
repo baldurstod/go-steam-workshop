@@ -100,9 +100,10 @@ func insertPublishedFile(db *sql.DB, publishedFile map[string]any) (bool, error)
 }
 
 type FileFilter struct {
-	Name  string
-	Tags  []string
-	Types []string
+	Name    string
+	Creator string
+	Tags    []string
+	Types   []string
 }
 
 type FileSort struct {
@@ -149,12 +150,18 @@ func GetPublishedFiles(db *sql.DB, appId uint, params FileParams) ([]WorkshopFil
 		values = append(values, "%"+strings.ReplaceAll(strings.ReplaceAll(params.Filter.Name, "%", `\%`), "_", `\_`)+"%")
 	}
 
+	if params.Filter.Creator != "" {
+		// title
+		namePredicate = " AND creator = $" + strconv.Itoa(valueIndex)
+		valueIndex++
+		values = append(values, params.Filter.Creator)
+	}
+
 	keys := []string{}
 	for _, v := range params.Filter.Tags {
 		keys = append(keys, " AND $"+strconv.Itoa(valueIndex)+"=ANY(tags)")
 		values = append(values, v)
 		valueIndex++
-
 	}
 
 	tagsPredicate := strings.Join(keys, "")
@@ -167,7 +174,7 @@ func GetPublishedFiles(db *sql.DB, appId uint, params FileParams) ([]WorkshopFil
 			values = append(values, v)
 			valueIndex++
 		}
-		typesPredicate = " AND ( " + strings.Join(types, "") + ") "
+		typesPredicate = " AND ( TRUE " + strings.Join(types, "") + ") "
 	}
 
 	query := `SELECT publishedfileid, title, preview_url, time_created, time_updated, subscriptions, array_to_json(tags)
