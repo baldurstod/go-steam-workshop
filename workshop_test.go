@@ -98,7 +98,7 @@ func testRefreshApp(t *testing.T, appId uint, withTimeout bool) {
 	} else {
 		ctx = context.Background()
 	}
-	err := steamworkshop.RefreshPublishedFiles(ctx, db, config.ApiKey, appId, true,
+	files, err := steamworkshop.RefreshPublishedFiles(ctx, db, config.ApiKey, appId, true,
 		steamworkshop.WithQueryType(steamworkshop.K_PublishedFileQueryType_RankedByPublicationDate),
 		steamworkshop.WithFileType(steamworkshop.K_PFI_MatchingFileType_Items),
 		steamworkshop.WithReturnPreviews(),
@@ -111,6 +111,8 @@ func testRefreshApp(t *testing.T, appId uint, withTimeout bool) {
 		t.Error(err)
 		return
 	}
+
+	log.Println(files)
 }
 
 func TestGetSFMFiles(t *testing.T) {

@@ -13,16 +13,16 @@ import (
 )
 
 // Insert a published file in database
-// Return true if the file was inserted or updated, false if it was up to date or an error occured
-func insertPublishedFile(db *sql.DB, publishedFile map[string]any) (bool, error) {
+// Return the file id and true if the file was inserted or updated, false if it was up to date or an error occured
+func insertPublishedFile(db *sql.DB, publishedFile map[string]any) (string, bool, error) {
 	if db == nil {
-		return false, errors.New("database is not initialized")
+		return "", false, errors.New("database is not initialized")
 	}
 
 	var workshopFile WorkshopFile
 	err := mapstructure.Decode(publishedFile, &workshopFile)
 	if err != nil {
-		return false, fmt.Errorf("an error occured while decoding workshop file : <%w>", err)
+		return "", false, fmt.Errorf("an error occured while decoding workshop file : <%w>", err)
 	}
 
 	var tags = []string{}
@@ -33,17 +33,17 @@ func insertPublishedFile(db *sql.DB, publishedFile map[string]any) (bool, error)
 
 	j, err := json.Marshal(&publishedFile)
 	if err != nil {
-		return false, fmt.Errorf("failed to marshal file: <%w>", err)
+		return "", false, fmt.Errorf("failed to marshal file: <%w>", err)
 	}
 
 	fileId, err := strconv.ParseUint(workshopFile.Publishedfileid, 10, 64)
 	if err != nil {
-		return false, fmt.Errorf("failed to convert Publishedfileid "+workshopFile.Publishedfileid+": <%w>", err)
+		return "", false, fmt.Errorf("failed to convert Publishedfileid "+workshopFile.Publishedfileid+": <%w>", err)
 	}
 
 	fileSize, err := strconv.ParseUint(workshopFile.FileSize, 10, 64)
 	if err != nil {
-		return false, fmt.Errorf("failed to convert file size "+workshopFile.FileSize+": <%w> for file "+workshopFile.Publishedfileid, err)
+		return "", false, fmt.Errorf("failed to convert file size "+workshopFile.FileSize+": <%w> for file "+workshopFile.Publishedfileid, err)
 	}
 
 	row := db.QueryRow(`SELECT time_updated from published_files where publishedfileid = $1;`, fileId)
@@ -52,11 +52,11 @@ func insertPublishedFile(db *sql.DB, publishedFile map[string]any) (bool, error)
 
 	err = row.Scan(&timeUpdated)
 	if err != nil && err != sql.ErrNoRows {
-		return false, fmt.Errorf("failed to scan row in insertPublishedFile: <%w>", err)
+		return "", false, fmt.Errorf("failed to scan row in insertPublishedFile: <%w>", err)
 	}
 
 	if err != sql.ErrNoRows && timeUpdated == workshopFile.TimeUpdated {
-		return false, nil
+		return workshopFile.Publishedfileid, false, nil
 	}
 
 	_, err = db.Exec(`INSERT INTO published_files (
@@ -92,10 +92,10 @@ func insertPublishedFile(db *sql.DB, publishedFile map[string]any) (bool, error)
 	)
 
 	if err != nil {
-		return false, fmt.Errorf("failed to insert workshop file "+workshopFile.Publishedfileid+" : <%w>", err)
+		return "", false, fmt.Errorf("failed to insert workshop file "+workshopFile.Publishedfileid+" : <%w>", err)
 	}
 
-	return true, nil
+	return workshopFile.Publishedfileid, true, nil
 }
 
 type FileFilter struct {
@@ -143,14 +143,12 @@ func GetPublishedFiles(db *sql.DB, appId uint, params FileParams) ([]WorkshopFil
 	values := []any{appId}
 	creatorPredicate := ""
 	if params.Filter.Name != "" {
-		// title
 		creatorPredicate = " AND title ILIKE $" + strconv.Itoa(valueIndex)
 		valueIndex++
 		values = append(values, "%"+strings.ReplaceAll(strings.ReplaceAll(params.Filter.Name, "%", `\%`), "_", `\_`)+"%")
 	}
 
 	if params.Filter.Creator != "" {
-		// title
 		creatorPredicate = " AND creator = $" + strconv.Itoa(valueIndex)
 		valueIndex++
 		values = append(values, params.Filter.Creator)
