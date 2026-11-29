@@ -51,11 +51,8 @@ func RefreshPublishedFiles(ctx context.Context, db *sql.DB, apiKey string, appId
 			if !ok {
 				return errors.New("publishedfiledetails don't have an expected format for key result")
 			}
-			if result == 0 {
-				return errors.New("publishedfiledetails result is not 1")
-			}
 			if result != 1 {
-				continue
+				return errors.New("publishedfiledetails result is not 1")
 			}
 
 			updated, err := insertPublishedFile(db, file)

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"strconv"
 	"strings"
 
@@ -142,17 +141,17 @@ func GetPublishedFiles(db *sql.DB, appId uint, params FileParams) ([]WorkshopFil
 	valueIndex := 2
 
 	values := []any{appId}
-	namePredicate := ""
+	creatorPredicate := ""
 	if params.Filter.Name != "" {
 		// title
-		namePredicate = " AND title ILIKE $" + strconv.Itoa(valueIndex)
+		creatorPredicate = " AND title ILIKE $" + strconv.Itoa(valueIndex)
 		valueIndex++
 		values = append(values, "%"+strings.ReplaceAll(strings.ReplaceAll(params.Filter.Name, "%", `\%`), "_", `\_`)+"%")
 	}
 
 	if params.Filter.Creator != "" {
 		// title
-		namePredicate = " AND creator = $" + strconv.Itoa(valueIndex)
+		creatorPredicate = " AND creator = $" + strconv.Itoa(valueIndex)
 		valueIndex++
 		values = append(values, params.Filter.Creator)
 	}
@@ -179,8 +178,8 @@ func GetPublishedFiles(db *sql.DB, appId uint, params FileParams) ([]WorkshopFil
 
 	query := `SELECT publishedfileid, creator, title, preview_url, time_created, time_updated, subscriptions, array_to_json(tags)
 	FROM published_files
-	WHERE disabled = false AND consumer_appid = $1` + namePredicate + tagsPredicate + typesPredicate + ` ORDER BY ` + sortField + ` ` + sortDirection + ` LIMIT(50000);` // TODO: set limit as a param
-	log.Println(query)
+	WHERE disabled = false AND consumer_appid = $1` + creatorPredicate + tagsPredicate + typesPredicate + ` ORDER BY ` + sortField + ` ` + sortDirection + ` LIMIT(50000);` // TODO: set limit as a param
+
 	res, err := db.Query(query, values...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute query "+query+"in getPublishedFiles: <%w>", err)
