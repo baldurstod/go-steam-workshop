@@ -1,5 +1,7 @@
 package steamworkshop
 
+import "time"
+
 type WorkshopFile struct {
 	Publishedfileid string        `json:"publishedfileid" mapstructure:"publishedfileid"`
 	Creator         string        `json:"creator" mapstructure:"creator"`
@@ -21,12 +23,12 @@ type WorkshopTag struct {
 }
 
 type WorkshopFileSummary struct {
-	Publishedfileid string   `json:"publishedfileid"`
-	Creator         string   `json:"creator"`
-	Title           string   `json:"title"`
-	PreviewUrl      string   `json:"preview_url"`
-	TimeCreated     uint64   `json:"time_created"`
-	TimeUpdated     uint64   `json:"time_updated"`
-	Subscriptions   uint64   `json:"subscriptions"`
-	Tags            []string `json:"tags"`
+	Publishedfileid string    `json:"publishedfileid"`
+	Creator         string    `json:"creator"`
+	Title           string    `json:"title"`
+	PreviewUrl      string    `json:"preview_url"`
+	TimeCreated     time.Time `json:"time_created"`
+	TimeUpdated     time.Time `json:"time_updated"`
+	Subscriptions   uint64    `json:"subscriptions"`
+	Tags            []string  `json:"tags"`
 }

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-viper/mapstructure/v2"
 	_ "github.com/lib/pq"
@@ -48,14 +49,14 @@ func insertPublishedFile(db *sql.DB, publishedFile map[string]any) (string, bool
 
 	row := db.QueryRow(`SELECT time_updated from published_files where publishedfileid = $1;`, fileId)
 
-	var timeUpdated uint64
+	var timeUpdated time.Time
 
 	err = row.Scan(&timeUpdated)
 	if err != nil && err != sql.ErrNoRows {
 		return "", false, fmt.Errorf("failed to scan row in insertPublishedFile: <%w>", err)
 	}
 
-	if err != sql.ErrNoRows && timeUpdated == workshopFile.TimeUpdated {
+	if err != sql.ErrNoRows && uint64(timeUpdated.Unix()) == workshopFile.TimeUpdated {
 		return workshopFile.Publishedfileid, false, nil
 	}
 
@@ -78,8 +79,8 @@ func insertPublishedFile(db *sql.DB, publishedFile map[string]any) (string, bool
 	`,
 		fileId,
 		workshopFile.Title,
-		workshopFile.TimeCreated,
-		workshopFile.TimeUpdated,
+		time.Unix(int64(workshopFile.TimeCreated), 0),
+		time.Unix(int64(workshopFile.TimeUpdated), 0),
 		workshopFile.Creator,
 		tags,
 		fileSize,
@@ -191,8 +192,8 @@ func GetPublishedFiles(db *sql.DB, appId uint, params FileParams) ([]WorkshopFil
 		var creator string
 		var title string
 		var fileUrl string
-		var timeCreated uint64
-		var timeUpdated uint64
+		var timeCreated time.Time
+		var timeUpdated time.Time
 		var subscriptions uint64
 		var tags string
 
